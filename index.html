@@ -15,11 +15,17 @@ body {
   --line: #cdb99d;
   --accent: #ac4b21;
   --door: #563729;
+  --halo: #fff7e5;
+  --face: linear-gradient(158deg, #fff9eb 8%, #f1dfbf 66%, #e6cfa9);
+  --rim: #c4a87d;
+  --base: #ad9064;
+  --shine: #fffaf2;
+  --well: #936e4330;
   margin: 0;
   min-height: 100svh;
   display: grid;
   place-items: center;
-  background: var(--paper);
+  background: radial-gradient(ellipse at 50% 38%, var(--halo), transparent 72%), var(--paper);
   color: var(--ink);
   font: 16px system-ui, sans-serif;
   transition: background .48s, color .48s;
@@ -31,30 +37,59 @@ body.night {
   --surface: #17323b;
   --line: #47616a;
   --accent: #9bf0d0;
-  --door: #08181d;
+  --door: #061619;
+  --halo: #223f4d;
+  --face: linear-gradient(158deg, #345564 8%, #1b3521 61%, #132a32);
+  --rim: #51707a;
+  --base: #0a181e;
+  --shine: #8db6be70;
+  --well: #020b1090;
 }
 main { width: min(90%, 530px); }
 h1 { font: 500 clamp(2.4rem, 8vw, 5rem)/1 Georgia, serif; margin: 0 0 .4em; letter-spacing: -.05em; }
 .switch {
+  --depth: 9px;
   width: 100%;
   position: relative;
+  isolation: isolate;
   display: block;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px 10px 32px 10px;
+  border: 1px solid var(--rim);
+  border-radius: 999px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--face);
   color: var(--ink);
   cursor: pointer;
-  box-shadow: 0 18px 35px #120a051c;
-  transition: background .48s, border-color .48s, color .48s;
+  box-shadow:
+    inset 0 2px 2px var(--shine),
+    inset 0 -5px 9px var(--well),
+    0 var(--depth) 0 -1px var(--base),
+    0 18px 30px #0b131d36;
+  transition: transform .18s ease, box-shadow .18s ease, background .48s, border-color .48s, color .48s;
   touch-action: manipulation;
+}
+.switch::before {
+  position: absolute;
+  z-index: -1;
+  inset: 8% 3%;
+  border-radius: inherit;
+  border: 1px solid var(--shine);
+  content: '';
+  pointer-events: none;
+}
+.switch:is(:active, [aria-disabled="true"]) {
+  --depth: 3px;
+  transform: translateY(5px);
+}
+@media (hover: hover) {
+  .switch:hover:not([aria-disabled="true"]):not(:active) { transform: translateY(-2px); }
 }
 .switch:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
 canvas { display: block; width: 100%; aspect-ratio: 460 / 190; }
-p { margin: 1.1em 0 0; color: var(--accent); }
+p { margin: 1.65em 0 0; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   body, .switch { transition: none; }
+  .switch:is(:active, [aria-disabled="true"]) { transform: none; }
 }
 </style>
 </head>
@@ -146,31 +181,36 @@ function draw(progress = 0) {
   const lineColor = palette.getPropertyValue('--line').trim();
   const door = palette.getPropertyValue('--door').trim();
   ctx.clearRect(0, 0, 460, 190);
+  const well = ctx.createRadialGradient(62, 71, 3, 76, 94, 48);
+  well.addColorStop(0, palette.getPropertyValue('--shine').trim());
+  well.addColorStop(.76, palette.getPropertyValue('--surface').trim());
+  well.addColorStop(1, palette.getPropertyValue('--well').trim());
+  ellipse(76, 94, 46, 46, well);
   sky(accent);
-  line([[133,132],[400,132]], lineColor, 1.5);
+  line([[133,132],[390,132]], lineColor, 1.5);
   for (let x = 146; x < 390; x += 14) {
     line([[x,134],[x-3,138]], lineColor, 1);
   }
   ctx.fillStyle = door;
   ctx.beginPath();
-  ctx.moveTo(364,132);
-  ctx.lineTo(364,94);
-  ctx.arc(383,94,19,Math.PI,0);
-  ctx.lineTo(402,132);
+  ctx.moveTo(352,132);
+  ctx.lineTo(352,94);
+  ctx.arc(371,94,19,Math.PI,0);
+  ctx.lineTo(390,132);
   ctx.closePath();
   ctx.fill();
-  arc(383,94,22,Math.PI,0,accent,1.5);
+  arc(371,94,22,Math.PI,0,accent,1.5);
 
   if (progress <= 0 || progress >= .79) return;
   if (startNight) {
     const amount = Math.max(0, Math.min(1, (progress - .16) / .60));
     const scale = Math.min(1, progress / .15);
-    walker(383 - amount * 235, 132, amount * Math.PI * 10, scale, -1, color, accent, Math.min(1, (1 - amount) * 7));
+    walker(371 - amount * 223, 132, amount * Math.PI * 10, scale, -1, color, accent, Math.min(1, (1 - amount) * 7));
   } else {
     const amount = Math.max(0, Math.min(1, (progress - .09) / .53));
     const drop = Math.max(0, (progress - .62) / .17);
     const rise = 1 - Math.min(1, progress / .12);
-    walker(146 + amount * 237, 132 + 17 * drop * drop, amount * Math.PI * 10,
+    walker(146 + amount * 225, 132 + 17 * drop * drop, amount * Math.PI * 10,
       1 - drop * .55, 1, color, accent, Math.min(1 - rise, 1 - drop));
   }
 }
